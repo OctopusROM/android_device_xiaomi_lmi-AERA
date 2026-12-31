@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Copyright (C) 2026 AERA Recovery Project contributors
+# SPDX-License-Identifier: Apache-2.0
+
+FDEVICE="lmi"
+
+if [ "${AERA_BUILD_DEVICE:-}" = "$FDEVICE" ]; then
+    export LC_ALL="C"
+
+    export AERA_PRODUCT_PREFIX=AERA
+    export AERA_BUILD_STATUS=Unofficial
+    export AERA_BUILD_TYPE=Alpha
+    export AERA_MAINTAINER="ushion0a"
+    export AERA_VANILLA_BUILD=1
+    export AERA_TARGET_DEVICES="lmi,lmipro,POCO F2 Pro,Redmi K30 Pro"
+    unset AERA_VARIANT
+    unset AERA_MAINTAINER_PATCH_VERSION
+
+    export AERA_ENABLE_ROOT_MANAGER=0
+    export AERA_ENABLE_MOBILE_DATA=0
+
+    export AERA_FORCE_PREBUILT_KERNEL=1
+    export AERA_NO_TREBLE_COMPATIBILITY_CHECK=1
+    export AERA_UNMOUNT_SDCARDS_BEFORE_REBOOT=1
+    export AERA_DISPLAY_FORMAT_FILESYSTEMS_DEBUG_INFO=1
+    export AERA_LOOP_DEVICE_ERRORS_TO_LOG=1
+    export AERA_USE_DMSETUP=1
+    export AERA_USE_DMCTL=1
+
+    export AERA_ALLOW_EARLY_SETTINGS_LOAD=1
+    export AERA_SETTINGS_ROOT_DIRECTORY=/data/recovery
+    export AERA_MISCELLANEOUS_ROOT_DIRECTORY=/sdcard
+
+    export AERA_USE_BUSYBOX_BINARY=1
+    export AERA_USE_DATE_BINARY=1
+    export AERA_USE_GREP_BINARY=1
+    export AERA_USE_SED_BINARY=1
+    export AERA_USE_TAR_BINARY=1
+    export AERA_USE_LZ4_BINARY=1
+    export AERA_USE_ZSTD_BINARY=1
+    export AERA_USE_XZ_UTILS=1
+    export AERA_USE_FSCK_EROFS_BINARY=1
+    export AERA_USE_PATCHELF_BINARY=1
+    export AERA_USE_UPDATED_MAGISKBOOT=1
+fi

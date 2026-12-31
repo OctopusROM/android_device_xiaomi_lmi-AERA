@@ -1,0 +1,21 @@
+# Staged or generated build inputs (populated by scripts/prepare-lmi.sh & scripts/build-lmi-kernel.sh)
+logs/
+artifacts/
+prebuilt/
+PORT-SOURCES.txt
+CRYPTO-SHA256SUMS
+WIFI-SHA256SUMS
+
+# Staged ROM configs & proprietary vendor binaries (never committed directly)
+recovery/root/init.recovery.qcom.rc
+recovery/root/ueventd.qcom.rc
+recovery/root/system/bin/qseecomd
+recovery/root/system/bin/qrtr-ns
+recovery/root/system/bin/android.hardware.keymaster@4.0-service-qti
+recovery/root/system/bin/android.hardware.gatekeeper@1.0-service-qti
+recovery/root/system/etc/recovery.fstab
+recovery/root/system/etc/task_profiles.json
+recovery/root/system/etc/vintf/manifest.xml
+recovery/root/vendor/bin/cnss-daemon
+recovery/root/vendor/etc/wifi/qca6390/WCNSS_qcom_cfg.ini
+recovery/root/vendor/lib64/
