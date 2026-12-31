@@ -1,0 +1,11 @@
+--- a/ui/build/soong.go	2027-01-01 03:25:17.289697905 +0800
++++ b/ui/build/soong.go	2027-01-01 03:25:17.290519683 +0800
+@@ -214,6 +214,8 @@
+ 
+ 	commonArgs = append(commonArgs, "-l", filepath.Join(pb.config.FileListDir(), "Android.bp.list"))
+ 	invocationEnv := make(map[string]string)
++	invocationEnv["GOGC"] = "25"
++	invocationEnv["GOMEMLIMIT"] = "10GiB"
+ 	if pb.debugPort != "" {
+ 		//debug mode
+ 		commonArgs = append(commonArgs, "--delve_listen", pb.debugPort,
