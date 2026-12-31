@@ -1,0 +1,216 @@
+name: AERA Recovery - Build (lmi)
+run-name: AERA Recovery 16.0 lmi bring-up
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply_user_decryption_patch:
+        description: "Apply parent-bound work/clone profile decryption patch"
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aera-lmi-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build AERA Recovery for lmi
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    if: github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+    env:
+      LC_ALL: C
+      LANG: C
+      GIT_MASTER: '1'
+      AERA_BUILD_DEVICE: lmi
+      ALLOW_MISSING_DEPENDENCIES: 'true'
+      ANDROID_SOURCE: /tmp/aera
+      GIT_AUTHOR_NAME: AERA lmi builder
+      GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+      GIT_COMMITTER_NAME: AERA lmi builder
+      GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout lmi AERA tree
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Run static AERA device configuration gate
+        run: bash scripts/check-lmi-aera-config.sh "$GITHUB_WORKSPACE"
+
+      - name: Reclaim runner disk space
+        uses: rokibhasansagar/slimhub_actions@c2a6e4317d3de2b623ac7395b05e9d2149e8289b
+
+      - name: Configure build swap
+        uses: pierotofy/set-swap-space@fc79b3f67fa8a838184ce84a674ca12238d2c761
+        with:
+          swap-size-gb: 12
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential ca-certificates cpio curl flex g++-multilib \
+            gcc-multilib git git-lfs gnupg gperf lib32ncurses-dev lib32z1-dev \
+            binutils-aarch64-linux-gnu binutils-arm-linux-gnueabi \
+            libelf-dev liblz4-tool libncurses5 libssl-dev libxml2-utils lzop \
+            jq patch python3 python-is-python3 rsync unzip wget xsltproc zip \
+            zlib1g-dev
+          sudo curl --fail --location \
+            https://storage.googleapis.com/git-repo-downloads/repo \
+            --output /usr/local/bin/repo
+          sudo chmod +x /usr/local/bin/repo
+          mkdir -p logs artifacts
+          df -h
+
+      - name: Sync AERA Recovery 16.0 manifest
+        run: |
+          mkdir -p "$ANDROID_SOURCE"
+          (
+            cd "$ANDROID_SOURCE"
+            repo init --depth=1 -u https://github.com/AERA-Recovery/android_manifest.git \
+              -b aera-16.0
+            repo sync -c --force-sync -j4 --no-clone-bundle --no-tags
+            repo manifest -r -o "$GITHUB_WORKSPACE/logs/manifest.xml"
+          ) 2>&1 | tee logs/sync.log
+          test -f "$ANDROID_SOURCE/bootable/recovery/aera_config.mk"
+          test -f "$ANDROID_SOURCE/vendor/recovery/AERA_A16.sh"
+          test -f "$ANDROID_SOURCE/external/wpa_supplicant_8/Android.bp"
+
+      - name: Apply Soong memory limit and optional profile decryption patch
+        run: |
+          patch --dry-run --batch --fuzz=0 -d "$ANDROID_SOURCE/build/soong" -p1 \
+            < patches/soong-memory.patch
+          patch --batch --fuzz=0 -d "$ANDROID_SOURCE/build/soong" -p1 \
+            < patches/soong-memory.patch
+          GIT_MASTER=1 git -C "$ANDROID_SOURCE/build/soong" diff \
+            > artifacts/soong-memory.patch
+          sha256sum artifacts/soong-memory.patch | tee logs/soong-memory.sha256
+          if [[ "${{ inputs.apply_user_decryption_patch }}" != "false" ]]; then
+            patch --dry-run --batch --fuzz=0 -d "$ANDROID_SOURCE" -p1 \
+              < patches/aera-user-decryption.patch
+            patch --batch --fuzz=0 -d "$ANDROID_SOURCE" -p1 \
+              < patches/aera-user-decryption.patch
+            cp patches/aera-user-decryption.patch artifacts/
+            sha256sum artifacts/aera-user-decryption.patch | tee logs/user-decryption.sha256
+          fi
+
+      - name: Stage lmi ROM configs, LineageOS 23.2 crypto, and QCA6390 Wi-Fi daemons
+        run: |
+          bash scripts/prepare-lmi.sh "$ANDROID_SOURCE" \
+            2>&1 | tee logs/prepare.log
+
+      - name: Build lmi kernel, DTB, and DTBO from pinned ROM sources
+        run: |
+          bash scripts/build-lmi-kernel.sh "$ANDROID_SOURCE" \
+            2>&1 | tee logs/kernel.log
+
+      - name: Build AERA recovery image and installer
+        run: |
+          cd "$ANDROID_SOURCE"
+          export AERA_BUILD_DEVICE=lmi
+          source build/envsetup.sh
+          lunch twrp_lmi-bp2a-eng
+          (
+            while true; do
+              date -u
+              free -h
+              swapon --show
+              df -h "$ANDROID_SOURCE"
+              sleep 60
+            done
+          ) > >(tee "$GITHUB_WORKSPACE/logs/resources.log") 2>&1 &
+          monitor=$!
+          trap 'kill "$monitor" 2>/dev/null || :; wait "$monitor" 2>/dev/null || :' EXIT
+          mka -j2 adbd recoveryimage ufdt_apply_overlay 2>&1 | tee "$GITHUB_WORKSPACE/logs/build.log"
+
+      - name: Validate and collect AERA recovery artifacts
+        run: |
+          product="$ANDROID_SOURCE/out/target/product/lmi"
+          test -s "$product/recovery.img"
+          cp "$product/recovery.img" artifacts/recovery.img
+          shopt -s nullglob
+          installers=("$product"/AERA*.zip)
+          test "${#installers[@]}" -gt 0
+          for installer in "${installers[@]}"; do
+            unzip -t "$installer"
+            cp "$installer" artifacts/
+          done
+          python3 "$ANDROID_SOURCE/system/tools/mkbootimg/unpack_bootimg.py" \
+            --boot_img artifacts/recovery.img --out artifacts/unpacked \
+            | tee artifacts/image-info.txt
+          test -s artifacts/unpacked/kernel
+          test -s artifacts/unpacked/ramdisk
+          test -s artifacts/unpacked/dtb
+          test -s artifacts/unpacked/recovery_dtbo
+          grep -qx 'boot image header version: 2' artifacts/image-info.txt
+          test "$(stat -c %s artifacts/recovery.img)" -le 134217728
+          dtb_dir="$ANDROID_SOURCE/device/xiaomi/lmi/prebuilt/dtb"
+          cat "$dtb_dir/kona-v2.1.dtb" "$dtb_dir/kona-v2.dtb" "$dtb_dir/kona.dtb" \
+            | cmp - artifacts/unpacked/dtb
+          python3 "$ANDROID_SOURCE/system/libufdt/utils/src/mkdtboimg.py" dump \
+            artifacts/unpacked/recovery_dtbo -b artifacts/unpacked/overlay \
+            | tee logs/dtbo.log
+          overlays=(artifacts/unpacked/overlay.*)
+          test "${#overlays[@]}" -eq 1
+          for dtb in kona kona-v2 kona-v2.1; do
+            printf 'Applying lmi DTBO to %s\n' "$dtb"
+            "$ANDROID_SOURCE/out/host/linux-x86/bin/ufdt_apply_overlay" \
+              "$dtb_dir/$dtb.dtb" "${overlays[0]}" "artifacts/unpacked/$dtb-merged.dtb" \
+              | tee -a logs/dtbo-apply.log
+          done
+          mkdir -p artifacts/unpacked/root
+          gzip -dc artifacts/unpacked/ramdisk | cpio --extract --make-directories \
+            --no-absolute-filenames --directory artifacts/unpacked/root
+          cmp "$ANDROID_SOURCE/system/core/libprocessgroup/profiles/task_profiles.json" \
+            artifacts/unpacked/root/system/etc/task_profiles.json
+          cmp "$ANDROID_SOURCE/system/hwservicemanager/hwservicemanager.xml" \
+            artifacts/unpacked/root/system/etc/vintf/manifest.xml
+          grep -Fqx '    setprop prepdecrypt.setpatch true' \
+            artifacts/unpacked/root/init.recovery.qcom.rc
+          test -s artifacts/unpacked/root/vendor/etc/wifi/qca6390/WCNSS_qcom_cfg.ini
+          test -s artifacts/unpacked/root/vendor/etc/wifi/wpa_supplicant.conf
+          (
+            cd artifacts/unpacked/root
+            sha256sum -c "$ANDROID_SOURCE/device/xiaomi/lmi/CRYPTO-SHA256SUMS"
+            sha256sum -c "$ANDROID_SOURCE/device/xiaomi/lmi/WIFI-SHA256SUMS"
+          )
+          bash scripts/check-aera-linkage.sh artifacts/unpacked/root \
+            | tee logs/aera-linkage.log
+          cp "$ANDROID_SOURCE/device/xiaomi/lmi/PORT-SOURCES.txt" artifacts/
+          cp "$ANDROID_SOURCE/device/xiaomi/lmi/CRYPTO-SHA256SUMS" artifacts/
+          cp "$ANDROID_SOURCE/device/xiaomi/lmi/WIFI-SHA256SUMS" artifacts/
+          cp "$ANDROID_SOURCE/device/xiaomi/lmi/prebuilt/KERNEL-SHA256SUMS" artifacts/
+          cp "$ANDROID_SOURCE/device/xiaomi/lmi/prebuilt/kernel.config" artifacts/
+          cp logs/manifest.xml artifacts/
+          (
+            cd artifacts
+            sha256sum recovery.img AERA*.zip > SHA256SUMS
+          )
+          rm -rf artifacts/unpacked
+          cat artifacts/image-info.txt artifacts/SHA256SUMS
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: aera-lmi-logs-${{ github.run_id }}
+          path: logs/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload verified AERA recovery artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: aera-lmi-${{ github.run_id }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 30
