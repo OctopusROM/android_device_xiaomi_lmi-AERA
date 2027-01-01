@@ -25,7 +25,8 @@ PRODUCT_PACKAGES += \
     lpflash \
     lpmake \
     lpunpack \
-    libion
+    libion \
+    libcld80211
 
 RECOVERY_LIBRARY_SOURCE_FILES += \
     $(TARGET_OUT_SHARED_LIBRARIES)/libion.so

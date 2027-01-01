@@ -21,6 +21,8 @@ binaries=(
     vendor/bin/cnss-daemon
     system/lib64/libfscrypt.so
     system/lib64/libboot_control_client.so
+    system/lib64/libcld80211.so
+    system/lib64/libnl.so
     vendor/lib64/hw/android.hardware.gatekeeper@1.0-impl-qti.so
     vendor/lib64/librpmb.so
     vendor/lib64/libssd.so

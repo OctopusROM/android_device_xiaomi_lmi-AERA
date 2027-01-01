@@ -44,7 +44,8 @@ clone_revision https://github.com/Nyxal-GH/android_kernel_xiaomi_sm8250.git \
     712e4dee69ed5c4fedad123bf39de4bd0d31394b "$inputs/kernel"
 
 mkdir -p "$device/recovery/root/system/etc/vintf" \
-         "$device/recovery/root/vendor/etc/wifi/qca6390"
+         "$device/recovery/root/vendor/etc/wifi/qca6390" \
+         "$device/recovery/root/vendor/firmware/wlan/qca_cld/qca6390"
 
 cp "$source_root/system/core/libprocessgroup/profiles/task_profiles.json" \
     "$device/recovery/root/system/etc/task_profiles.json"
@@ -60,6 +61,8 @@ cp "$inputs/sm8250-common/rootdir/etc/ueventd.qcom.rc" \
     "$device/recovery/root/ueventd.qcom.rc"
 cp "$inputs/sm8250-common/wifi/WCNSS_qcom_cfg.ini" \
     "$device/recovery/root/vendor/etc/wifi/qca6390/WCNSS_qcom_cfg.ini"
+cp "$inputs/sm8250-common/wifi/WCNSS_qcom_cfg.ini" \
+    "$device/recovery/root/vendor/firmware/wlan/qca_cld/qca6390/WCNSS_qcom_cfg.ini"
 
 cp "$inputs/sm8250-common/rootdir/etc/init.recovery.qcom.rc" \
     "$device/recovery/root/init.recovery.qcom.rc"
@@ -74,6 +77,7 @@ service vendor.qrtr-ns /system/bin/qrtr-ns -f
     group root
     disabled
     seclabel u:r:recovery:s0
+    setenv LD_LIBRARY_PATH /vendor/lib64:/system/lib64
 
 service cnss-daemon /system/bin/sh /system/bin/aera-wlan-prepare.sh cnss
     class core
@@ -81,6 +85,7 @@ service cnss-daemon /system/bin/sh /system/bin/aera-wlan-prepare.sh cnss
     group root system inet net_admin wifi
     disabled
     seclabel u:r:recovery:s0
+    setenv LD_LIBRARY_PATH /vendor/lib64:/system/lib64
 
 service aera-wlan-load /system/bin/sh /system/bin/aera-wlan-prepare.sh load
     class core

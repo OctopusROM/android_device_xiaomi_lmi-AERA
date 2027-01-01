@@ -1,0 +1,19 @@
+// Imported from LineageOS/android_hardware_qcom_wlan (80f4e5682a036bcf14e3407cbdb3a504f2e05483, BSD-3-Clause)
+// Built as a recovery library to satisfy cnss-daemon DT_NEEDED for QCA6390 Wi-Fi.
+
+cc_library_shared {
+    name: "libcld80211",
+    recovery: true,
+    shared_libs: [
+        "libcutils",
+        "libnl",
+        "liblog",
+    ],
+    srcs: ["cld80211_lib.c"],
+    cflags: [
+        "-Wall",
+        "-Werror",
+        "-Wno-unused-parameter",
+    ],
+    export_include_dirs: ["."],
+}
