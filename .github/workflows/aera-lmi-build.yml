@@ -134,6 +134,7 @@ jobs:
 
       - name: Validate and collect AERA recovery artifacts
         run: |
+          set -x
           product="$ANDROID_SOURCE/out/target/product/lmi"
           test -s "$product/recovery.img"
           cp "$product/recovery.img" artifacts/recovery.img
@@ -170,9 +171,13 @@ jobs:
           mkdir -p artifacts/unpacked/root
           gzip -dc artifacts/unpacked/ramdisk | cpio --extract --make-directories \
             --no-absolute-filenames --directory artifacts/unpacked/root
+          chmod -R u+w artifacts/unpacked/root
           if [[ -f artifacts/unpacked/root/aera-runtime.tar.xz ]]; then
-            test -x artifacts/unpacked/root/aera-runtime-unpack.sh
-            test -x artifacts/unpacked/root/sbin/busybox
+            test -s artifacts/unpacked/root/aera-runtime-unpack.sh
+            test -s artifacts/unpacked/root/sbin/busybox
+            readelf -h artifacts/unpacked/root/sbin/busybox >/dev/null
+            grep -Fqx '    chmod 0755 /sbin/busybox' \
+              artifacts/unpacked/root/init.recovery.aera-runtime.rc
             tar -xJf artifacts/unpacked/root/aera-runtime.tar.xz -C artifacts/unpacked/root
           fi
           cmp "$ANDROID_SOURCE/system/core/libprocessgroup/profiles/task_profiles.json" \
