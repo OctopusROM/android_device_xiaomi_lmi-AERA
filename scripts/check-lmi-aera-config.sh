@@ -75,9 +75,17 @@ if [[ -n $unset_check ]]; then
     exit 1
 fi
 
-selected=$(env -i PATH="$PATH" AERA_BUILD_DEVICE=lmi bash -c 'source "$1"; printf "%s|%s|%s|%s\n" "${AERA_PRODUCT_PREFIX:-}" "${AERA_BUILD_STATUS:-}" "${AERA_ENABLE_MOBILE_DATA:-}" "${AERA_ENABLE_ROOT_MANAGER:-}"' _ "$repo_root/vendorsetup.sh")
-if [[ $selected != 'AERA|Unofficial|0|0' ]]; then
+selected=$(env -i PATH="$PATH" AERA_BUILD_DEVICE=lmi bash -c 'source "$1"; printf "%s|%s|%s|%s|%s|%s\n" "${AERA_PRODUCT_PREFIX:-}" "${AERA_BUILD_STATUS:-}" "${AERA_ENABLE_MOBILE_DATA:-}" "${AERA_ENABLE_ROOT_MANAGER:-}" "${AERA_USE_DMSETUP:-}" "${AERA_USE_DMCTL:-}"' _ "$repo_root/vendorsetup.sh")
+if [[ $selected != 'AERA|Unofficial|0|0|1|' ]]; then
     printf 'Unexpected vendorsetup.sh exports for lmi: %s\n' "$selected" >&2
+    exit 1
+fi
+
+if grep -Eq '^[[:space:]]*(export[[:space:]]+)?AERA_USE_DMSETUP[[:space:]]*[:+?]?=[[:space:]]*1' \
+    "$repo_root/BoardConfig.mk" "$repo_root/aera_lmi.mk" "$repo_root/vendorsetup.sh" &&
+   grep -Eq '^[[:space:]]*(export[[:space:]]+)?AERA_USE_DMCTL[[:space:]]*[:+?]?=[[:space:]]*1' \
+    "$repo_root/BoardConfig.mk" "$repo_root/aera_lmi.mk" "$repo_root/vendorsetup.sh"; then
+    printf 'AERA_USE_DMSETUP and AERA_USE_DMCTL are mutually exclusive in bootable/recovery/aera_build.mk\n' >&2
     exit 1
 fi
 
