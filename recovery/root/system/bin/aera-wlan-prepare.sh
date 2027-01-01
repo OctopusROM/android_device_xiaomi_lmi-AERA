@@ -3,9 +3,16 @@
 socket_dir=/data/vendor/wifi/sockets
 runtime_socket_dir=/tmp/aera-cnss-sockets
 
+data_partition_mounted() {
+    grep -qE '^[^ ]+ /data (ext4|f2fs) ' /proc/mounts
+}
+
 wifi_data_ready() {
-    grep -qE '^[^ ]+ /data (ext4|f2fs) ' /proc/mounts &&
+    if data_partition_mounted; then
         [ -d /data/vendor/wifi ]
+    else
+        return 0
+    fi
 }
 
 socket_mount_ready() {
@@ -57,12 +64,16 @@ fi
 
 if [ "$1" = "load" ]; then
     attempt=0
-    while ! wifi_data_ready && [ "$attempt" -lt 45 ]; do
+    while ! wifi_data_ready && [ "$attempt" -lt 15 ]; do
         sleep 1
         attempt=$((attempt + 1))
     done
     prepare_sockets || exit 1
-    setprop sys.aera.cnss.data_ready 1
+    if [ "$(getprop sys.aera.cnss.data_ready)" != "1" ]; then
+        setprop sys.aera.cnss.data_ready 1
+    elif [ "$(getprop init.svc.cnss-daemon)" != "running" ]; then
+        setprop ctl.start cnss-daemon
+    fi
     exit 0
 fi
 

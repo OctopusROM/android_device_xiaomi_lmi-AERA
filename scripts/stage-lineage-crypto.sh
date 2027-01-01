@@ -19,6 +19,7 @@ if [[ ! -d $vendor_source/.git ]] || [[ "$(GIT_MASTER=1 git -C "$vendor_source" 
     GIT_MASTER=1 git -C "$vendor_source" remote add origin \
         https://github.com/TheMuppets/proprietary_vendor_xiaomi_sm8250-common.git
     GIT_MASTER=1 git -C "$vendor_source" sparse-checkout set \
+        proprietary/vendor/firmware \
         proprietary/vendor/lib64 \
         proprietary/vendor/bin/hw \
         proprietary/vendor/bin/qseecomd \

@@ -30,10 +30,18 @@ binaries=(
     vendor/lib64/libdrmtime.so
     vendor/lib64/libGPreqcancel.so
     vendor/lib64/libqisl.so
+    vendor/bin/hw/vendor.qti.hardware.display.allocator-service
+    vendor/lib64/hw/android.hardware.graphics.mapper@3.0-impl-qti-display.so
+    vendor/lib64/hw/android.hardware.graphics.mapper@4.0-impl-qti-display.so
+    vendor/lib64/egl/libEGL_adreno.so
+    vendor/lib64/egl/libGLESv2_adreno.so
+    vendor/lib64/egl/eglSubDriverAndroid.so
+    vendor/lib64/libnativewindow.so
+    vendor/lib64/libui.so
 )
 for binary in "${binaries[@]}"; do
     test -s "$binary"
-    report=$(LC_ALL=C python3 "$checker" -p vendor/lib64:vendor/lib64/hw:system/lib64:system/lib64/bootstrap "$binary" 2>&1)
+    report=$(LC_ALL=C python3 "$checker" -p vendor/lib64:vendor/lib64/egl:vendor/lib64/hw:system/lib64:system/lib64/bootstrap "$binary" 2>&1)
     printf '%s\n%s\n' "$binary" "$report"
     if grep -Eq 'UNRESOLVED #####|No such file|file format not recognized|Traceback|readelf: Error' <<< "$report"; then
         exit 1

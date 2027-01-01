@@ -16,10 +16,19 @@ required_files=(
     recovery/root/init.recovery.usb.rc
     recovery/root/init.recovery.wifi.rc
     recovery/root/system/etc/twrp.flags
+    recovery/root/vendor/etc/init/aera-gralloc.rc
     recovery/root/vendor/etc/vintf/manifest.xml
+    recovery/root/vendor/etc/vintf/manifest/vendor.qti.hardware.display.allocator-service.xml
+    recovery/root/vendor/etc/vintf/manifest/android.hardware.graphics.mapper-impl-qti-display.xml
     recovery/root/vendor/etc/wifi/wpa_supplicant.conf
     recovery/root/system/bin/aera-wlan-prepare.sh
     recovery/root/system/bin/aera-wpa-supplicant.sh
+    scripts/stage-lmi-ipa.sh
+    scripts/stage-lmi-gpu.sh
+    gpu/README.md
+    gpu/vendor/bin/hw/vendor.qti.hardware.display.allocator-service
+    gpu/vendor/lib64/libnativewindow.so
+    gpu/vendor/lib64/libui.so
     patches/soong-memory.patch
     patches/aera-user-decryption.patch
     tools/ldcheck
@@ -30,6 +39,9 @@ done
 
 for exe in \
     vendorsetup.sh \
+    scripts/stage-lmi-ipa.sh \
+    scripts/stage-lmi-gpu.sh \
+    gpu/vendor/bin/hw/vendor.qti.hardware.display.allocator-service \
     recovery/root/system/bin/aera-wlan-prepare.sh \
     recovery/root/system/bin/aera-wpa-supplicant.sh \
     tools/ldcheck; do
@@ -54,6 +66,9 @@ grep -qx 'AERA_INCLUDE_CRYPTO := true' "$repo_root/BoardConfig.mk"
 grep -qx 'AERA_UI_ADAPTIVE_RESOLUTION := true' "$repo_root/BoardConfig.mk"
 grep -qx 'AERA_SCREEN_H := 2400' "$repo_root/BoardConfig.mk"
 grep -qx 'AERA_ENABLE_WLAN := 1' "$repo_root/BoardConfig.mk"
+grep -qx 'ro.hardware.egl=adreno' "$repo_root/system.prop"
+grep -qx 'sae_pwe=2' "$repo_root/recovery/root/vendor/etc/wifi/wpa_supplicant.conf"
+grep -Fq 'start aera-wlan-load' "$repo_root/recovery/root/init.recovery.wifi.rc"
 grep -Fq 'android.hardware.boot-V1-ndk' "$repo_root/BoardConfig.mk"
 grep -Fq 'libboot_control_client' "$repo_root/BoardConfig.mk"
 

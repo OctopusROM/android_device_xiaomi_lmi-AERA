@@ -59,8 +59,12 @@ sed -i -E 's/,avb_keys=[^,[:space:]]+//g; s/,avb(=[^,[:space:]]+)?//g; s/,first_
 
 cp "$inputs/sm8250-common/rootdir/etc/ueventd.qcom.rc" \
     "$device/recovery/root/ueventd.qcom.rc"
+cp "$inputs/sm8250-common/rootdir/etc/ueventd.qcom.rc" \
+    "$device/recovery/root/vendor/etc/ueventd.rc"
 cp "$inputs/sm8250-common/wifi/WCNSS_qcom_cfg.ini" \
     "$device/recovery/root/vendor/etc/wifi/qca6390/WCNSS_qcom_cfg.ini"
+cp "$inputs/sm8250-common/wifi/WCNSS_qcom_cfg.ini" \
+    "$device/recovery/root/vendor/firmware/wlan/qca_cld/WCNSS_qcom_cfg.ini"
 cp "$inputs/sm8250-common/wifi/WCNSS_qcom_cfg.ini" \
     "$device/recovery/root/vendor/firmware/wlan/qca_cld/qca6390/WCNSS_qcom_cfg.ini"
 
@@ -150,3 +154,5 @@ SOURCES
 
 LMI_INPUTS_DIR="$inputs" bash "$builder_root/scripts/stage-lineage-crypto.sh" "$source_root"
 LMI_INPUTS_DIR="$inputs" bash "$builder_root/scripts/stage-lmi-wifi.sh" "$source_root"
+LMI_INPUTS_DIR="$inputs" bash "$builder_root/scripts/stage-lmi-ipa.sh" "$source_root"
+LMI_INPUTS_DIR="$inputs" bash "$builder_root/scripts/stage-lmi-gpu.sh" "$source_root"

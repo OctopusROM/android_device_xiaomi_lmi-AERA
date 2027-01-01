@@ -186,19 +186,35 @@ jobs:
             artifacts/unpacked/root/system/etc/vintf/manifest.xml
           grep -Fqx '    setprop prepdecrypt.setpatch true' \
             artifacts/unpacked/root/init.recovery.qcom.rc
+          grep -Fqx 'ro.hardware.egl=adreno' \
+            artifacts/unpacked/root/prop.default
+          test -s artifacts/unpacked/root/vendor/etc/ueventd.rc
+          test -s artifacts/unpacked/root/vendor/etc/init/aera-gralloc.rc
+          test -s artifacts/unpacked/root/vendor/etc/vintf/manifest/vendor.qti.hardware.display.allocator-service.xml
+          test -s artifacts/unpacked/root/vendor/etc/vintf/manifest/android.hardware.graphics.mapper-impl-qti-display.xml
+          test -s artifacts/unpacked/root/vendor/firmware/ipa_fws.mdt
+          test -s artifacts/unpacked/root/vendor/firmware/ipa_uc.mdt
+          test -s artifacts/unpacked/root/vendor/firmware/a650_gmu.bin
+          test -s artifacts/unpacked/root/vendor/firmware/a650_sqe.fw
+          test -s artifacts/unpacked/root/vendor/firmware/a650_zap.mdt
           test -s artifacts/unpacked/root/vendor/etc/wifi/qca6390/WCNSS_qcom_cfg.ini
+          test -s artifacts/unpacked/root/vendor/firmware/wlan/qca_cld/WCNSS_qcom_cfg.ini
           test -s artifacts/unpacked/root/vendor/firmware/wlan/qca_cld/qca6390/WCNSS_qcom_cfg.ini
           test -s artifacts/unpacked/root/vendor/etc/wifi/wpa_supplicant.conf
           (
             cd artifacts/unpacked/root
             sha256sum -c "$ANDROID_SOURCE/device/xiaomi/lmi/CRYPTO-SHA256SUMS"
             sha256sum -c "$ANDROID_SOURCE/device/xiaomi/lmi/WIFI-SHA256SUMS"
+            sha256sum -c "$ANDROID_SOURCE/device/xiaomi/lmi/IPA-SHA256SUMS"
+            sha256sum -c "$ANDROID_SOURCE/device/xiaomi/lmi/GPU-SHA256SUMS"
           )
           bash scripts/check-aera-linkage.sh artifacts/unpacked/root \
             | tee logs/aera-linkage.log
           cp "$ANDROID_SOURCE/device/xiaomi/lmi/PORT-SOURCES.txt" artifacts/
           cp "$ANDROID_SOURCE/device/xiaomi/lmi/CRYPTO-SHA256SUMS" artifacts/
           cp "$ANDROID_SOURCE/device/xiaomi/lmi/WIFI-SHA256SUMS" artifacts/
+          cp "$ANDROID_SOURCE/device/xiaomi/lmi/IPA-SHA256SUMS" artifacts/
+          cp "$ANDROID_SOURCE/device/xiaomi/lmi/GPU-SHA256SUMS" artifacts/
           cp "$ANDROID_SOURCE/device/xiaomi/lmi/prebuilt/KERNEL-SHA256SUMS" artifacts/
           cp "$ANDROID_SOURCE/device/xiaomi/lmi/prebuilt/kernel.config" artifacts/
           cp logs/manifest.xml artifacts/
