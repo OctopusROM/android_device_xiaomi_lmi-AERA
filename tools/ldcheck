@@ -12,17 +12,23 @@ def ldcheck(files, libpath, printalldefined, printresolved, demangle):
     nmopts = "-C" if demangle else ""
     libs = files
     libswithpath = []
+    has_verdef = {}
 
     # find all dependencies
     for filename in libs:
         if not os.path.isfile(filename) and libpath:
             filename = findlibraryinpath(filename, libpath)
         libswithpath.append(filename)
-        with os.popen("readelf -d {0} | grep '\(NEEDED\)' | sed -r 's/.*\[(.*)\]/\\1/'".format(filename)) as f:
+        verdef = False
+        with os.popen("readelf -d {0}".format(filename)) as f:
             for line in f:
-                dependency = line.rstrip()
-                if dependency not in libs:
-                    libs.append(dependency)
+                if "(VERDEF)" in line:
+                    verdef = True
+                if "(NEEDED)" in line and "[" in line:
+                    dependency = line.split("[", 1)[1].split("]", 1)[0]
+                    if dependency not in libs:
+                        libs.append(dependency)
+        has_verdef[filename] = verdef
 
     print("libs:", libswithpath)
     libsused = set((libswithpath[0],))
@@ -45,6 +51,10 @@ def ldcheck(files, libpath, printalldefined, printresolved, demangle):
         for sym in readsymbols(filename, nmopts):
             if sym["type"] == "U":
                 resolved = syms.get(sym["name"])
+                if not resolved and "@" in sym["name"]:
+                    candidate = syms.get(sym["name"].split("@", 1)[0])
+                    if candidate and not has_verdef.get(candidate["file"], True):
+                        resolved = candidate
                 if resolved:
                     if filename in libsused:
                         libsused.add(resolved["file"])
