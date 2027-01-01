@@ -170,6 +170,11 @@ jobs:
           mkdir -p artifacts/unpacked/root
           gzip -dc artifacts/unpacked/ramdisk | cpio --extract --make-directories \
             --no-absolute-filenames --directory artifacts/unpacked/root
+          if [[ -f artifacts/unpacked/root/aera-runtime.tar.xz ]]; then
+            test -x artifacts/unpacked/root/aera-runtime-unpack.sh
+            test -x artifacts/unpacked/root/sbin/busybox
+            tar -xJf artifacts/unpacked/root/aera-runtime.tar.xz -C artifacts/unpacked/root
+          fi
           cmp "$ANDROID_SOURCE/system/core/libprocessgroup/profiles/task_profiles.json" \
             artifacts/unpacked/root/system/etc/task_profiles.json
           cmp "$ANDROID_SOURCE/system/hwservicemanager/hwservicemanager.xml" \
@@ -177,6 +182,7 @@ jobs:
           grep -Fqx '    setprop prepdecrypt.setpatch true' \
             artifacts/unpacked/root/init.recovery.qcom.rc
           test -s artifacts/unpacked/root/vendor/etc/wifi/qca6390/WCNSS_qcom_cfg.ini
+          test -s artifacts/unpacked/root/vendor/firmware/wlan/qca_cld/qca6390/WCNSS_qcom_cfg.ini
           test -s artifacts/unpacked/root/vendor/etc/wifi/wpa_supplicant.conf
           (
             cd artifacts/unpacked/root
